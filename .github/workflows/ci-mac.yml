@@ -5,6 +5,10 @@ on:
     branches: [main, live]
   workflow_dispatch:
 
+concurrency:
+  group: ci-${{ github.repository }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   ci-mac:
     runs-on: [self-hosted, macOS, ARM64]
@@ -25,3 +29,6 @@ jobs:
           elif [ -f "validate-release.sh" ]; then
             ./validate-release.sh --test-only || true
           fi
+      - name: Cleanup
+        if: always()
+        uses: InforttsOrg/ci-actions/cleanup@main
