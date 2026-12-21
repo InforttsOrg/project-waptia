@@ -28,7 +28,7 @@ jobs:
       - name: Provide the shared Flutter package
         shell: bash
         run: |
-          expected="$GITHUB_WORKSPACE/../../shared"
+          expected="$GITHUB_WORKSPACE/../shared"
           if [[ -f "$expected/pubspec.yaml" ]]; then
             exit 0
           fi
