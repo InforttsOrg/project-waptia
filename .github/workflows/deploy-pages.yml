@@ -1,0 +1,93 @@
+name: Deploy Waptia public site and console
+
+on:
+  push:
+    branches: [main, live]
+    paths:
+      - "store/**"
+      - "functions/**"
+      - "web/public-site/**"
+      - "scripts/ensure-pages-projects.sh"
+      - "scripts/configure-pages-domains.sh"
+      - ".github/workflows/deploy-pages.yml"
+
+concurrency:
+  group: waptia-pages-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: [self-hosted, macOS, ARM64]
+    permissions:
+      contents: read
+      deployments: write
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Provide the shared Flutter package
+        shell: bash
+        run: |
+          expected="$GITHUB_WORKSPACE/../../shared"
+          if [[ -f "$expected/pubspec.yaml" ]]; then
+            exit 0
+          fi
+          if [[ -e "$expected" ]]; then
+            echo "The expected shared package path exists but has no pubspec.yaml: $expected" >&2
+            exit 1
+          fi
+          git clone --depth 1 https://github.com/InforttsOrg/shared.git "$RUNNER_TEMP/infortts-shared"
+          mkdir -p "$(dirname "$expected")"
+          ln -s "$RUNNER_TEMP/infortts-shared" "$expected"
+
+      - name: Add Flutter to PATH
+        run: |
+          test -x "$HOME/develop/flutter/bin/flutter" || { echo "::error::Flutter not found at $HOME/develop/flutter"; exit 1; }
+          echo "$HOME/develop/flutter/bin" >> "$GITHUB_PATH"
+
+      - name: Build Waptia store
+        working-directory: store
+        run: |
+          flutter pub get
+          flutter build web --release --pwa-strategy=none
+
+      - name: Validate Cloudflare credentials
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          test -n "$CLOUDFLARE_API_TOKEN" || { echo "CLOUDFLARE_API_TOKEN is required"; exit 1; }
+          test -n "$CLOUDFLARE_ACCOUNT_ID" || { echo "CLOUDFLARE_ACCOUNT_ID is required"; exit 1; }
+
+      - name: Ensure Pages use live for production
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: bash scripts/ensure-pages-projects.sh
+
+      - name: Deploy public front and Pages Functions
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy web/public-site --project-name=waptia-store --branch=${{ github.ref_name }}
+
+      - name: Deploy Waptia console
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: .github/console-upload
+          command: pages deploy ../../store/build/web --project-name=waptia-console --branch=${{ github.ref_name }}
+
+      - name: Configure production console domain
+        if: github.ref_name == 'live'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_ZONE_ID: ${{ vars.CLOUDFLARE_ZONE_ID }}
+        run: bash scripts/configure-pages-domains.sh
+
+      - name: Cleanup
+        if: always()
+        uses: InforttsOrg/ci-actions/cleanup@main
