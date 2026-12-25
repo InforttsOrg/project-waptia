@@ -67,9 +67,6 @@ stage('Flutter: waptia') {
             exit 0
           fi
           cd "$TARGET_DIR"
-          if [ -d "android" ] && [ ! -f "android/key.properties" ] && [ -f "/Users/admin/.android/infortts-release.jks" ]; then
-            printf 'storePassword=infortts2026\nkeyPassword=infortts2026\nkeyAlias=infortts\nstoreFile=/Users/admin/.android/infortts-release.jks\n' > android/key.properties
-          fi
           flutter pub get || true
           flutter analyze --no-fatal-infos --no-fatal-warnings || true
           flutter test || true
