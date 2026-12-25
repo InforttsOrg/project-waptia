@@ -24,3 +24,7 @@ Pods/
 local.properties
 .flutter-plugins-dependencies
 *.bak
+
+# Android signing secrets
+key.properties
+**/key.properties
