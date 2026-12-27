@@ -1,12 +1,12 @@
 #!/bin/sh
 # This is a generated file; do not edit or check into version control.
 export "FLUTTER_ROOT=/Users/admin/develop/flutter"
-export "FLUTTER_APPLICATION_PATH=/Users/admin/rttss-sahil/inforttsOrg/projects/waptia/store"
-export "FLUTTER_FRAMEWORK_SWIFT_PACKAGE_PATH=/Users/admin/rttss-sahil/inforttsOrg/projects/waptia/store/macos/Flutter/ephemeral/Packages/.packages/FlutterFramework"
+export "FLUTTER_APPLICATION_PATH=/Users/admin/dev/inforttsOrg/projects/waptia/store"
+export "FLUTTER_FRAMEWORK_SWIFT_PACKAGE_PATH=/Users/admin/dev/inforttsOrg/projects/waptia/store/macos/Flutter/ephemeral/Packages/.packages/FlutterFramework"
 export "COCOAPODS_PARALLEL_CODE_SIGN=true"
 export "FLUTTER_BUILD_DIR=build"
-export "FLUTTER_BUILD_NAME=1.2.0"
-export "FLUTTER_BUILD_NUMBER=1"
+export "FLUTTER_BUILD_NAME=2.09.01"
+export "FLUTTER_BUILD_NUMBER=20901"
 export "DART_OBFUSCATION=false"
 export "TRACK_WIDGET_CREATION=true"
 export "TREE_SHAKE_ICONS=false"
